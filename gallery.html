@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gallery | IRON FORGE</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Tailwind Config -->
+    <script>
+        tailwind.config = {
+            content: ["./**/*.{html,js}"],
+            theme: {
+                extend: {
+                    colors: {
+                        neon: '#39FF14',
+                        'neon-dark': '#2db80f',
+                        'dark': '#050505',
+                        'dark-gray': '#0f0f0f',
+                        'charcoal': '#1a1a1a',
+                    },
+                    fontFamily: {
+                        sans: ['Manrope', 'sans-serif'],
+                        display: ['Clash Display', 'sans-serif'],
+                    },
+                },
+            },
+        }
+    </script>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://api.fontshare.com/v2/css?f[]=clash-display@400,500,600,700&display=swap" rel="stylesheet">
+    
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; cursor: none; }
+        html.lenis { height: auto; }
+        .lenis.lenis-smooth { scroll-behavior: auto; }
+        .lenis.lenis-stopped { overflow: hidden; }
+        body { font-family: 'Manrope', sans-serif; background-color: #050505; color: #ffffff; overflow-x: hidden; }
+        h1, h2, h3, h4, h5, h6 { font-family: 'Clash Display', sans-serif; }
+        
+        /* Custom Cursor */
+        .cursor { position: fixed; top: 0; left: 0; width: 20px; height: 20px; border: 2px solid #39FF14; border-radius: 50%; pointer-events: none; z-index: 9999; transform: translate(-50%, -50%); transition: width 0.3s, height 0.3s, background-color 0.3s; }
+        .cursor-dot { position: fixed; top: 0; left: 0; width: 6px; height: 6px; background: #39FF14; border-radius: 50%; pointer-events: none; z-index: 9999; transform: translate(-50%, -50%); }
+        .cursor.hover { width: 50px; height: 50px; background-color: rgba(57, 255, 20, 0.1); }
+        .cursor.active { width: 30px; height: 30px; background-color: rgba(57, 255, 20, 0.3); }
+        @media (max-width: 768px) { .cursor, .cursor-dot { display: none; } * { cursor: auto !important; } }
+        
+        /* Neon Glow */
+        .neon-glow { text-shadow: 0 0 10px rgba(57, 255, 20, 0.8), 0 0 20px rgba(57, 255, 20, 0.6), 0 0 40px rgba(57, 255, 20, 0.4); }
+        .gradient-text { background: linear-gradient(135deg, #39FF14 0%, #00ff88 50%, #39FF14 100%); background-size: 200% 200%; -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; animation: shimmer 3s linear infinite; }
+        @keyframes shimmer { 0% { background-position: -1000px 0; } 100% { background-position: 1000px 0; } }
+        
+        /* Button Styles */
+        .btn-primary { position: relative; overflow: hidden; transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .btn-primary::before { content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent); transition: left 0.6s ease; }
+        .btn-primary:hover::before { left: 100%; }
+        .btn-primary:hover { transform: translateY(-3px) scale(1.02); box-shadow: 0 10px 40px rgba(57, 255, 20, 0.4), 0 0 80px rgba(57, 255, 20, 0.2); }
+        
+        /* Floating Shapes */
+        .floating-shape { position: absolute; border-radius: 50%; filter: blur(60px); opacity: 0.3; animation: float 8s ease-in-out infinite; }
+        @keyframes float { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-20px); } }
+        
+        /* Grain Overlay */
+        .grain-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9000; opacity: 0.03; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E"); }
+        
+        /* Section Divider */
+        .section-divider { height: 1px; background: linear-gradient(90deg, transparent 0%, rgba(57, 255, 20, 0.2) 20%, rgba(57, 255, 20, 0.5) 50%, rgba(57, 255, 20, 0.2) 80%, transparent 100%); }
+        
+        /* Loader */
+        .loader { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #050505; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 99999; }
+        .loader-text { font-family: 'Clash Display', sans-serif; font-size: clamp(2rem, 8vw, 6rem); font-weight: 700; letter-spacing: 0.2em; color: transparent; -webkit-text-stroke: 1px #39FF14; position: relative; }
+        .loader-text::before { content: attr(data-text); position: absolute; left: 0; top: 0; width: 0; height: 100%; color: #39FF14; overflow: hidden; border-right: 3px solid #39FF14; animation: loaderFill 2s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        @keyframes loaderFill { to { width: 100%; border-color: transparent; } }
+        .loader-bar { width: 300px; height: 2px; background: rgba(255,255,255,0.1); margin-top: 40px; position: relative; overflow: hidden; }
+        .loader-progress { position: absolute; left: 0; top: 0; height: 100%; width: 0%; background: #39FF14; box-shadow: 0 0 20px rgba(57, 255, 20, 0.8); }
+        
+        /* Nav Link */
+        .nav-link { position: relative; overflow: hidden; }
+        .nav-link span { display: inline-block; transition: transform 0.3s ease; }
+        .nav-link::before { content: ''; position: absolute; bottom: 0; left: 0; width: 100%; height: 100%; background: #39FF14; transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); z-index: -1; }
+        .nav-link:hover::before { transform: translateY(0); }
+        .nav-link:hover span { transform: translateY(-3px); color: #050505; }
+        
+        /* Magnetic */
+        .magnetic { transition: transform 0.3s cubic-bezier(0.23, 1, 0.32, 1); }
+        
+        /* Gallery Lightbox */
+        .lightbox { position: fixed; inset: 0; background: rgba(5,5,5,0.95); z-index: 99999; display: none; justify-content: center; align-items: center; opacity: 0; transition: opacity 0.3s ease; }
+        .lightbox.active { display: flex; opacity: 1; }
+        .lightbox-img { max-width: 90%; max-height: 80vh; object-contain; transform: scale(0.9); transition: transform 0.3s ease; }
+        .lightbox.active .lightbox-img { transform: scale(1); }
+        .lightbox-close { position: absolute; top: 2rem; right: 2rem; color: white; font-size: 3rem; cursor: pointer; transition: color 0.3s; }
+        .lightbox-close:hover { color: #39FF14; }
+        .lightbox-nav { position: absolute; top: 50%; transform: translateY(-50%); color: white; font-size: 3rem; cursor: pointer; transition: color 0.3s; padding: 1rem; }
+        .lightbox-nav:hover { color: #39FF14; }
+        .lightbox-prev { left: 2rem; }
+        .lightbox-next { right: 2rem; }
+        
+        /* Gallery Grid */
+        .gallery-item { position: relative; overflow: hidden; cursor: pointer; }
+        .gallery-overlay { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 0%, rgba(57,255,20,0.8) 100%); opacity: 0; transition: opacity 0.4s ease; display: flex; align-items: flex-end; padding: 2rem; }
+        .gallery-item:hover .gallery-overlay { opacity: 1; }
+        .gallery-item:hover .gallery-img { transform: scale(1.1); }
+        .gallery-img { width: 100%; height: 100%; object-cover; transition: transform 0.7s cubic-bezier(0.23, 1, 0.32, 1); }
+    </style>
+</head>
+<body>
+    <!-- Custom Cursor -->
+    <div class="cursor" id="cursor"></div>
+    <div class="cursor-dot" id="cursorDot"></div>
+    
+    <!-- Grain Overlay -->
+    <div class="grain-overlay"></div>
+    
+    <!-- Loader -->
+    <div class="loader" id="loader">
+        <div class="loader-text" data-text="GALLERY">GALLERY</div>
+        <div class="loader-bar">
+            <div class="loader-progress" id="loaderProgress"></div>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 w-full z-50 px-6 py-6 transition-all duration-500" id="navbar">
+        <div class="max-w-[1920px] mx-auto flex justify-between items-center">
+            <a href="index.html" class="text-2xl md:text-4xl font-bold gradient-text magnetic" data-strength="30">IRON FORGE</a>
+            
+            <div class="hidden lg:flex items-center space-x-12">
+                <a href="index.html#about" class="nav-link text-white/70 text-sm uppercase tracking-widest font-medium"><span>About</span></a>
+                <a href="programs.html" class="nav-link text-white/70 text-sm uppercase tracking-widest font-medium"><span>Programs</span></a>
+                <a href="index.html#trainers" class="nav-link text-white/70 text-sm uppercase tracking-widest font-medium"><span>Trainers</span></a>
+                <a href="index.html#membership" class="nav-link text-white/70 text-sm uppercase tracking-widest font-medium"><span>Membership</span></a>
+                <a href="#gallery" class="nav-link text-white/70 text-sm uppercase tracking-widest font-medium"><span>Gallery</span></a>
+            </div>
+            
+            <button class="btn-primary bg-neon text-dark px-8 py-3 text-sm font-bold uppercase tracking-widest magnetic" data-strength="20" id="navJoinBtn">
+                Join Now
+            </button>
+            
+            <button class="lg:hidden text-white magnetic" id="mobileMenuBtn" data-strength="15">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 6h16M4 12h16M4 18h16"/>
+                </svg>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Page Header -->
+    <section class="relative min-h-[60vh] flex items-center justify-center overflow-hidden">
+        <div class="absolute inset-0 z-0">
+            <img src="https://images.unsplash.com/photo-1534438327276-14e5300c3a48?q=80&w=2070&auto=format&fit=crop" alt="Gallery" class="w-full h-full object-cover opacity-30">
+            <div class="absolute inset-0 bg-gradient-to-b from-dark/80 via-dark/50 to-dark"></div>
+        </div>
+        
+        <div class="relative z-10 text-center px-6">
+            <p class="text-neon uppercase tracking-[0.5em] text-sm md:text-base font-medium mb-6">Our Facility</p>
+            <h1 class="page-title text-5xl md:text-7xl lg:text-9xl font-bold uppercase leading-none">
+                Inside <span class="gradient-text">IRON FORGE</span>
+            </h1>
+            <p class="text-white/60 text-lg md:text-xl max-w-2xl mx-auto mt-6">
+                Explore our state-of-the-art facility through these images.
+            </p>
+        </div>
+    </section>
+
+    <!-- Gallery Filter -->
+    <section class="py-16 relative">
+        <div class="max-w-[1920px] mx-auto px-6">
+            <div class="flex flex-wrap justify-center gap-4">
+                <button class="gallery-filter active text-white px-6 py-3 border border-white/20 rounded-full text-sm uppercase tracking-widest hover:border-neon hover:text-neon transition-colors" data-filter="all">All</button>
+                <button class="gallery-filter text-white px-6 py-3 border border-white/20 rounded-full text-sm uppercase tracking-widest hover:border-neon hover:text-neon transition-colors" data-filter="equipment">Equipment</button>
+                <button class="gallery-filter text-white px-6 py-3 border border-white/20 rounded-full text-sm uppercase tracking-widest hover:border-neon hover:text-neon transition-colors" data-filter="training">Training</button>
+                <button class="gallery-filter text-white px-6 py-3 border border-white/20 rounded-full text-sm uppercase tracking-widest hover:border-neon hover:text-neon transition-colors" data-filter="interior">Interior</button>
+                <button class="gallery-filter text-white px-6 py-3 border border-white/20 rounded-full text-sm uppercase tracking-widest hover:border-neon hover:text-neon transition-colors" data-filter="community">Community</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Gallery Grid -->
+    <section class="py-10 relative" id="gallery">
+        <div class="max-w-[1920px] mx-auto px-6">
+            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4" id="galleryGrid">
+                <!-- Image 1 -->
+                <div class="gallery-item md:col-span-2 md:row-span-2" data-category="interior">
+                    <img src="https://images.unsplash.com/photo-1534438327276-14e5300c3a48?q=80&w=2070&auto=format&fit=crop" alt="Main Gym Floor" class="gallery-img">
+                    <div class="gallery-overlay">
+                        <div>
+                            <p class="text-white font-bold text-lg">Main Gym Floor</p>
+                            <p class="text-white/70 text-sm">Interior</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Image 2 -->
+                <div class="gallery-item" data-category="equipment">
+                    <img src="https://images.unsplash.com/photo-1571902943202-507ec2618e8f?q=80&w=1975&auto=format&fit=crop" alt="Weight Station" class="gallery-img">
+                    <div class="gallery-overlay">
+                        <div>
+                            <p class="text-white font-bold text-lg">Weight Station</p>
+                            <p class="text-white/70 text-sm">Equipment</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Image 3 -->
+                <div class="gallery-item" data-category="training">
+                    <img src="https://images.unsplash.com/photo-1593079831268-3381b0db4a77?q=80&w=2069&auto=format&fit=crop" alt="Free Weights" class="gallery-img">
+                    <div class="gallery-overlay">
+                        <div>
+                            <p class="text-white font-bold text-lg">Free Weights</p>
+                            <p class="text-white/70 text-sm">Training</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Image 4 -->
+                <div class="gallery-item" data-category="training">
+                    <img src="https://images.unsplash.com/photo-1517836357463-d25dfeac3438?q=80&w=2070&auto=format&fit=crop" alt="Personal Training" class="gallery-img">
+                    <div class="gallery-overlay">
+                        <div>
+                            <p class="text-white font-bold text-lg">Personal Training</p>
+                            <p class="text-white/70 text-sm">Training</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Image 5 -->
+                <div class="gallery-item" data-category="equipment">
+                    <img src="https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?q=80&w=2070&auto=format&fit=crop" alt="Cardio Zone" class="gallery-img">
+                    <div class="gallery-overlay">
+                        <div>
+                            <p class="text-white font-bold text-lg">Cardio Zone</p>
+                            <p class="text-white/70 text-sm">Equipment</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Image 6 -->
+                <div class="gallery-item" data-category="community">
+                    <img src="https://images.pexels.com/photos/8436574/pexels-photo-8436574.jpeg" alt="Group Class" class="gallery-img">
+                    <div class="gallery-overlay">
+                        <div>
+                            <p class="text-white font-bold text-lg">Group Class</p>
+                            <p class="text-white/70 text-sm">Community</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Image 7 -->
+                <div class="gallery-item" data-category="interior">
+                    <img src="https://images.unsplash.com/photo-1600618528240-fb9fc964b853?q=80&w=2070&auto=format&fit=crop" alt="Locker Room" class="gallery-img">
+                    <div class="gallery-overlay">
+                        <div>
+                            <p class="text-white font-bold text-lg">Locker Room</p>
+                            <p class="text-white/70 text-sm">Interior</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Image 8 -->
+                <div class="gallery-item" data-category="equipment">
+                    <img src="https://images.unsplash.com/photo-1598289431512-b97b0917affc?q=80&w=2074&auto=format&fit=crop" alt="Olympic Platform" class="gallery-img">
+                    <div class="gallery-overlay">
+                        <div>
+                            <p class="text-white font-bold text-lg">Olympic Platform</p>
+                            <p class="text-white/70 text-sm">Equipment</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Image 9 -->
+                <div class="gallery-item" data-category="training">
+                    <img src="https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?q=80&w=2070&auto=format&fit=crop" alt="HIIT Zone" class="gallery-img">
+                    <div class="gallery-overlay">
+                        <div>
+                            <p class="text-white font-bold text-lg">HIIT Zone</p>
+                            <p class="text-white/70 text-sm">Training</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Image 10 -->
+                <div class="gallery-item" data-category="community">
+                    <img src="https://images.pexels.com/photos/8436402/pexels-photo-8436402.jpeg" alt="Members Working Out" class="gallery-img">
+                    <div class="gallery-overlay">
+                        <div>
+                            <p class="text-white font-bold text-lg">Members</p>
+                            <p class="text-white/70 text-sm">Community</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Image 11 -->
+                <div class="gallery-item" data-category="interior">
+                    <img src="https://images.unsplash.com/photo-1567013127542-490d757e51fc?q=80&w=1887&auto=format&fit=crop" alt="Reception" class="gallery-img">
+                    <div class="gallery-overlay">
+                        <div>
+                            <p class="text-white font-bold text-lg">Reception</p>
+                            <p class="text-white/70 text-sm">Interior</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Image 12 -->
+                <div class="gallery-item" data-category="equipment">
+                    <img src="https://images.pexels.com/photos/3917334/pexels-photo-3917334.jpeg" alt="Dumbbells" class="gallery-img">
+                    <div class="gallery-overlay">
+                        <div>
+                            <p class="text-white font-bold text-lg">Dumbbell Rack</p>
+                            <p class="text-white/70 text-sm">Equipment</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Stats Section -->
+    <section class="py-20 relative">
+        <div class="floating-shape w-[400px] h-[400px] bg-neon/5" style="top: 50%; left: -100px;"></div>
+
+        <div class="max-w-[1920px] mx-auto px-6">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-8">
+                <div class="text-center">
+                    <p class="text-5xl md:text-7xl font-bold text-neon mb-2"><span class="counter" data-target="25000">0</span>+</p>
+                    <p class="text-white/50 text-sm md:text-base uppercase tracking-widest">Sq. Ft. Facility</p>
+                </div>
+                <div class="text-center">
+                    <p class="text-5xl md:text-7xl font-bold text-neon mb-2"><span class="counter" data-target="500">0</span>+</p>
+                    <p class="text-white/50 text-sm md:text-base uppercase tracking-widest">Pieces of Equipment</p>
+                </div>
+                <div class="text-center">
+                    <p class="text-5xl md:text-7xl font-bold text-neon mb-2"><span class="counter" data-target="15">0</span></p>
+                    <p class="text-white/50 text-sm md:text-base uppercase tracking-widest">Training Zones</p>
+                </div>
+                <div class="text-center">
+                    <p class="text-5xl md:text-7xl font-bold text-neon mb-2"><span class="counter" data-target="100">0</span>+</p>
+                    <p class="text-white/50 text-sm md:text-base uppercase tracking-widest">Weekly Classes</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Video Tour Section -->
+    <section class="py-32 md:py-48 relative overflow-hidden">
+        <div class="floating-shape w-[600px] h-[600px] bg-neon/5" style="bottom: -200px; right: -100px;"></div>
+        
+        <div class="max-w-[1920px] mx-auto px-6">
+            <div class="text-center mb-16">
+                <p class="text-neon uppercase tracking-[0.3em] mb-6 text-sm font-medium">Virtual Tour</p>
+                <h2 class="text-4xl md:text-6xl lg:text-7xl font-bold">See It In <span class="gradient-text">Action</span></h2>
+            </div>
+            
+            <div class="relative max-w-5xl mx-auto">
+                <div class="img-zoom-container rounded-lg overflow-hidden cursor-pointer" id="videoThumbnail">
+                    <img src="https://images.unsplash.com/photo-1534438327276-14e5300c3a48?q=80&w=2070&auto=format&fit=crop" alt="Video Tour" class="w-full h-[500px] object-cover">
+                    <div class="absolute inset-0 bg-black/50 flex items-center justify-center">
+                        <div class="w-24 h-24 bg-neon/90 rounded-full flex items-center justify-center hover:scale-110 transition-transform">
+                            <svg class="w-10 h-10 text-dark ml-2" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M8 5v14l11-7z"/>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="py-32 md:py-48 relative overflow-hidden">
+        <div class="absolute inset-0 z-0">
+            <img src="https://images.unsplash.com/photo-1517836357463-d25dfeac3438?q=80&w=2070&auto=format&fit=crop" alt="CTA" class="w-full h-full object-cover opacity-20">
+            <div class="absolute inset-0 bg-gradient-to-b from-dark via-dark/90 to-dark"></div>
+        </div>
+        
+        <div class="relative z-10 max-w-4xl mx-auto px-6 text-center">
+            <h2 class="text-5xl md:text-7xl lg:text-8xl font-black uppercase leading-tight mb-8">
+                Come Visit <span class="gradient-text neon-glow">Today</span>
+            </h2>
+            <p class="text-white/60 text-lg md:text-xl mb-12 max-w-2xl mx-auto">
+                See our facility in person and experience the IRON FORGE difference. Book a free tour today.
+            </p>
+            <div class="flex flex-col md:flex-row gap-6 justify-center items-center">
+                <button class="btn-primary bg-neon text-dark px-14 py-6 text-sm font-bold uppercase tracking-widest magnetic" data-strength="25" id="ctaJoinBtn">
+                    Start Free Trial
+                </button>
+                <button class="btn-primary border border-white/20 text-white px-14 py-6 text-sm font-bold uppercase tracking-widest magnetic" data-strength="25" id="ctaTourBtn">
+                    Book a Tour
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="py-16 border-t border-white/10">
+        <div class="max-w-[1920px] mx-auto px-6">
+            <div class="grid md:grid-cols-4 gap-12 mb-12">
+                <div>
+                    <a href="index.html" class="text-3xl font-bold gradient-text mb-4 block">IRON FORGE</a>
+                    <p class="text-white/50 mb-6">Forging champions since 2010.</p>
+                </div>
+                <div>
+                    <h4 class="font-bold uppercase mb-4 text-sm tracking-widest">Quick Links</h4>
+                    <ul class="space-y-2">
+                        <li><a href="index.html#about" class="text-white/50 hover:text-neon transition-colors">About</a></li>
+                        <li><a href="programs.html" class="text-white/50 hover:text-neon transition-colors">Programs</a></li>
+                        <li><a href="#gallery" class="text-white/50 hover:text-neon transition-colors">Gallery</a></li>
+                        <li><a href="index.html#membership" class="text-white/50 hover:text-neon transition-colors">Membership</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-bold uppercase mb-4 text-sm tracking-widest">Contact</h4>
+                    <ul class="space-y-2 text-white/50">
+                        <li>123 Fitness Boulevard</li>
+                        <li>Los Angeles, CA 90001</li>
+                        <li class="text-neon">contact@ironforge.com</li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-bold uppercase mb-4 text-sm tracking-widest">Hours</h4>
+                    <ul class="space-y-2 text-white/50">
+                        <li>Mon - Sun: 24 Hours</li>
+                        <li class="text-neon mt-2">Staffed: 6AM - 10PM</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="pt-8 border-t border-white/10 text-center text-white/30 text-sm">
+                &copy; 2024 IRON FORGE. All rights reserved.
+            </div>
+        </div>
+    </footer>
+
+    <!-- Lightbox -->
+    <div class="lightbox" id="lightbox">
+        <span class="lightbox-close" id="lightboxClose">&times;</span>
+        <span class="lightbox-nav lightbox-prev" id="lightboxPrev">&#8249;</span>
+        <span class="lightbox-nav lightbox-next" id="lightboxNext">&#8250;</span>
+        <img src="" alt="Lightbox" class="lightbox-img" id="lightboxImg">
+    </div>
+
+    <!-- GSAP -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/studio-freight/lenis@1.0.29/bundled/lenis.min.js"></script>
+    
+    <script>
+        // Lenis Smooth Scroll
+        const lenis = new Lenis({ duration: 1.5, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), direction: 'vertical', smooth: true });
+        function raf(time) { lenis.raf(time); requestAnimationFrame(raf); }
+        requestAnimationFrame(raf);
+
+        gsap.registerPlugin(ScrollTrigger);
+
+        // Custom Cursor
+        const cursor = document.getElementById('cursor');
+        const cursorDot = document.getElementById('cursorDot');
+        const magneticElements = document.querySelectorAll('.magnetic');
+
+        document.addEventListener('mousemove', (e) => {
+            gsap.to(cursor, { x: e.clientX, y: e.clientY, duration: 0.1, ease: 'power2.out' });
+            gsap.to(cursorDot, { x: e.clientX, y: e.clientY, duration: 0 });
+        });
+
+        magneticElements.forEach(el => {
+            el.addEventListener('mouseenter', () => cursor.classList.add('hover'));
+            el.addEventListener('mouseleave', () => { cursor.classList.remove('hover'); gsap.to(el, { x: 0, y: 0, duration: 0.3 }); });
+            el.addEventListener('mousemove', (e) => {
+                const rect = el.getBoundingClientRect();
+                const x = e.clientX - rect.left - rect.width / 2;
+                const y = e.clientY - rect.top - rect.height / 2;
+                const strength = el.dataset.strength || 20;
+                gsap.to(el, { x: x * (strength / 100), y: y * (strength / 100), duration: 0.3, ease: 'power2.out' });
+            });
+        });
+
+        // Loader
+        window.addEventListener('load', () => {
+            const tl = gsap.timeline();
+            tl.to('#loaderProgress', { width: '100%', duration: 2, ease: 'power2.inOut' })
+              .to('#loader', { y: '-100%', duration: 1.2, ease: 'power4.inOut', delay: 0.2 })
+              .from('.page-title', { y: 100, opacity: 0, duration: 1.2, ease: 'power4.out' }, '-=0.5');
+        });
+
+        // Navbar scroll effect
+        ScrollTrigger.create({ start: 'top -100', end: 99999, toggleClass: { className: 'bg-dark/90 backdrop-blur-md', targets: '#navbar' } });
+
+        // Gallery Images Animation
+        gsap.utils.toArray('.gallery-item').forEach((item, index) => {
+            gsap.from(item, {
+                scrollTrigger: { trigger: item, start: 'top 90%', toggleActions: 'play none none reverse' },
+                y: 50, opacity: 0, duration: 0.8, delay: index * 0.05, ease: 'power3.out'
+            });
+        });
+
+        // Counter Animation
+        gsap.utils.toArray('.counter').forEach(counter => {
+            gsap.to(counter, {
+                scrollTrigger: { trigger: counter, start: 'top 85%', once: true },
+                innerText: counter.dataset.target,
+                duration: 2,
+                snap: { innerText: 1 },
+                ease: 'power2.out',
+                onUpdate: function() {
+                    counter.innerText = Math.ceil(this.targets()[0].innerText);
+                }
+            });
+        });
+
+        // Gallery Filter
+        const filterBtns = document.querySelectorAll('.gallery-filter');
+        const galleryItems = document.querySelectorAll('.gallery-item');
+
+        filterBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const filter = btn.dataset.filter;
+                
+                filterBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+
+                galleryItems.forEach(item => {
+                    if (filter === 'all' || item.dataset.category === filter) {
+                        gsap.to(item, { scale: 1, opacity: 1, duration: 0.5, display: 'block' });
+                    } else {
+                        gsap.to(item, { scale: 0.8, opacity: 0, duration: 0.5, display: 'none' });
+                    }
+                });
+            });
+        });
+
+        // Lightbox
+        const lightbox = document.getElementById('lightbox');
+        const lightboxImg = document.getElementById('lightboxImg');
+        const lightboxClose = document.getElementById('lightboxClose');
+        const lightboxPrev = document.getElementById('lightboxPrev');
+        const lightboxNext = document.getElementById('lightboxNext');
+        let currentImageIndex = 0;
+        let visibleImages = [];
+
+        function updateVisibleImages() {
+            visibleImages = Array.from(galleryItems).filter(item => 
+                item.style.display !== 'none' && window.getComputedStyle(item).display !== 'none'
+            );
+        }
+
+        function openLightbox(index) {
+            updateVisibleImages();
+            if (visibleImages.length === 0) updateVisibleImages();
+            
+            currentImageIndex = index;
+            const img = visibleImages[currentImageIndex].querySelector('img');
+            lightboxImg.src = img.src;
+            lightbox.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeLightbox() {
+            lightbox.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
+        function showPrevImage() {
+            currentImageIndex = (currentImageIndex - 1 + visibleImages.length) % visibleImages.length;
+            const img = visibleImages[currentImageIndex].querySelector('img');
+            lightboxImg.src = img.src;
+        }
+
+        function showNextImage() {
+            currentImageIndex = (currentImageIndex + 1) % visibleImages.length;
+            const img = visibleImages[currentImageIndex].querySelector('img');
+            lightboxImg.src = img.src;
+        }
+
+        galleryItems.forEach((item, index) => {
+            item.addEventListener('click', () => openLightbox(index));
+        });
+
+        lightboxClose.addEventListener('click', closeLightbox);
+        lightboxPrev.addEventListener('click', showPrevImage);
+        lightboxNext.addEventListener('click', showNextImage);
+        lightbox.addEventListener('click', (e) => { if (e.target === lightbox) closeLightbox(); });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeLightbox();
+            if (e.key === 'ArrowLeft') showPrevImage();
+            if (e.key === 'ArrowRight') showNextImage();
+        });
+
+        // Video Thumbnail Click
+        document.getElementById('videoThumbnail').addEventListener('click', () => {
+            alert('Video tour modal would open here. Integrate your YouTube/Vimeo video!');
+        });
+
+        // Smooth scroll
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function(e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) lenis.scrollTo(target);
+            });
+        });
+
+        console.log('%c🏋️ IRON FORGE - Gallery Page', 'color: #39FF14; font-size: 20px; font-weight: bold;');
+    </script>
+</body>
+</html>
